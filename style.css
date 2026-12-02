@@ -87,7 +87,16 @@
 .resource-row.craft>span:last-child{overflow-wrap:anywhere;min-width:0}
 .large-map-view main{max-width:1920px;padding-inline:clamp(10px,1.6vw,28px)}
 .large-map-view .expedition-grid{grid-template-columns:minmax(0,1fr) minmax(250px,300px);align-items:start;gap:12px}
-.large-map-view .map-panel .art-viewport{width:100%;max-width:none;height:auto;min-height:0;max-height:none;aspect-ratio:1;margin:0;overflow:auto}
+.large-map-view .map-panel .art-viewport {
+    width: 100%;
+    max-width: 750px;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: auto;
+}
 .large-map-view .map-panel .point-popup{right:7px}
 .large-map-view .raid-panel #route-list{max-height:60vh;min-height:0}
 @media(min-width:1500px){.large-map-view .expedition-grid{grid-template-columns:minmax(0,1fr) minmax(280px,330px)}}
