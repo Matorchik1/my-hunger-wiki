@@ -5,6 +5,7 @@ Run behind HTTPS reverse proxy for GitHub Pages; no game connection.
 import os, time, json, math, secrets, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from collections import defaultdict, deque
+import quest_photos
 
 HOST = os.getenv('HOST', '127.0.0.1')
 PORT = int(os.getenv('PORT', '8765'))
@@ -97,11 +98,27 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         origin=self.headers.get('Origin')
         if origin not in ORIGINS: self.reply(403,{'error':'Origin not allowed'});return
-        self.send_response(204);self.send_header('Access-Control-Allow-Origin',origin);self.send_header('Vary','Origin');self.send_header('Access-Control-Allow-Methods','POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Access-Control-Max-Age','600');self.end_headers()
+        self.send_response(204);self.send_header('Access-Control-Allow-Origin',origin);self.send_header('Vary','Origin');self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Access-Control-Max-Age','600');self.end_headers()
     def do_GET(self):
+        if self.path.startswith('/quest-photos/'):
+            try: quest_photos.get(self)
+            except Exception: self.reply(500,{'error':'Gallery unavailable'})
+            return
         self.reply(200 if self.path=='/health' else 404,{'ok':self.path=='/health'})
     def do_POST(self):
         if self.headers.get('Origin') not in (None,*ORIGINS): self.reply(403,{'error':'Origin not allowed'});return
+        if self.path.startswith('/quest-photos/'):
+            try:
+                with lock:
+                    now=time.time(); q=rates[self.client_address[0]+':photos']
+                    while q and now-q[0]>60:q.popleft()
+                    if len(q)>=30:self.reply(429,{'error':'Photo rate limit'});return
+                    q.append(now)
+                quest_photos.post(self)
+            except PermissionError as e:self.reply(403,{'error':str(e)})
+            except (ValueError,TypeError,KeyError,AttributeError) as e:self.reply(400,{'error':str(e)[:200]})
+            except Exception:self.reply(500,{'error':'Gallery unavailable'})
+            return
         if not self.path.startswith('/api/'):self.reply(404,{'error':'Unknown path'});return
         try:
             n=int(self.headers.get('Content-Length','0'))
